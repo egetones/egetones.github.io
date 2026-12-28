@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Luminous Peonies — egetones.github.io</title>
+  <title>Sudem&lt;3</title>
   <style>
     * {
       box-sizing: border-box;
@@ -325,7 +325,7 @@
       const SEED = 23;
       const FRAME_WIDTH = 736.0;
       const CAMERA_CENTER = [368.0, 640.0];
-      const USERNAME = "egetones.github.io";
+      const USERNAME = "geç de olsa bir şeyler yapmak istedim ama yapması biraz uzun sürdü";
 
       // Output canvas internal resolution (9:16 portrait)
       const CANVAS_W = 810;
@@ -549,7 +549,6 @@
         const side = unit3(cross3([0, 1, 0], normal));
         const up = cross3(normal, side);
         const c = Math.cos(spin), s = Math.sin(spin);
-        // R_z(spin) @ [side; up; normal]
         const r0 = [c * side[0] + s * up[0], c * side[1] + s * up[1], c * side[2] + s * up[2]];
         const r1 = [-s * side[0] + c * up[0], -s * side[1] + c * up[1], -s * side[2] + c * up[2]];
         return [r0, r1, normal];
@@ -682,6 +681,23 @@
         return cur;
       }
 
+      function wrapText(context, text, maxWidth) {
+        const words = text.split(" ");
+        const lines = [];
+        let current = "";
+        for (let i = 0; i < words.length; i++) {
+          const test = current ? current + " " + words[i] : words[i];
+          if (context.measureText(test).width > maxWidth && current) {
+            lines.push(current);
+            current = words[i];
+          } else {
+            current = test;
+          }
+        }
+        if (current) lines.push(current);
+        return lines;
+      }
+
       // =========================================================================
       // 3. 3D FLOWER PRE-BAKING (RUNS ONCE ON STARTUP)
       // =========================================================================
@@ -691,7 +707,6 @@
         const def = FLOWERS_DEF[index];
         const size = def.size;
         const reach = 1.42 * size;
-        // Detail chosen for crisp sampling at ASCII grid & smooth mode
         const detail = 0.42;
         const side = Math.ceil(2 * reach * detail);
         const pixels = side * side;
@@ -724,7 +739,6 @@
             const rows = Math.max(22, Math.round(1.15 * length * detail * 1.4));
             const cols = Math.max(20, Math.round(2.6 * PETAL_WIDTH * length * detail * 1.4));
 
-            // Compute 3D petal grid
             const px = new Float32Array(rows * cols);
             const py = new Float32Array(rows * cols);
             const pz = new Float32Array(rows * cols);
@@ -771,7 +785,6 @@
               }
             }
 
-            // Apply yaw around petal middle, then rotate around flower center & apply facing matrix
             const midX = px[Math.floor(rows / 2) * cols + Math.floor(cols / 2)];
             const cy = Math.cos(yawAngle), sy = Math.sin(yawAngle);
             const coreArr = new Float32Array(rows * cols);
@@ -783,20 +796,17 @@
               const yy = sy * ox + cy * oy;
               const yz = pz[i];
 
-              // Rotate by turned
               const rx = yx * ct - yy * st;
               const ry = yx * st + yy * ct;
               const rz = yz;
 
               coreArr[i] = Math.exp(-(rx * rx + ry * ry) / coreDen);
 
-              // Multiply by facing matrix (place @ mat)
               px[i] = rx * mat[0][0] + ry * mat[1][0] + rz * mat[2][0];
               py[i] = rx * mat[0][1] + ry * mat[1][1] + rz * mat[2][1];
               pz[i] = rx * mat[0][2] + ry * mat[1][2] + rz * mat[2][2];
             }
 
-            // Compute surface normals & rasterize into z-buffer
             const warm = clamp(1.15 - 1.5 * layer + 0.25 * Math.sin(wave[1]), 0, 1);
             mix3(PETAL_PINK, PETAL_PEACH, 0.75 * warm, bodyCol);
             mix3(PETAL_PALE, PETAL_CREAM, warm, paleCol);
@@ -831,7 +841,6 @@
                 if (z < zBuf[flat]) continue;
                 zBuf[flat] = z;
 
-                // Surface normal via central differences
                 const c0 = Math.max(0, c - 1), c1 = Math.min(cols - 1, c + 1);
                 const drx = px[r1 * cols + c] - px[r0 * cols + c];
                 const dry = py[r1 * cols + c] - py[r0 * cols + c];
@@ -1089,7 +1098,6 @@
             const bright = num % 5 === 0 ? 1.5 : rng.uniform(0.25, 0.85);
             const offset = wave + 0.12 * spot;
 
-            // Precompute static base offset & fade per sample point
             const baseOff = new Float32Array(path.count);
             const baseStr = new Float32Array(path.count);
             for (let i = 0; i < path.count; i++) {
@@ -1142,7 +1150,6 @@
       canvas.height = CANVAS_H;
       const ctx = canvas.getContext("2d", { alpha: false });
 
-      // Offscreen buffers for Bloom and Smooth mode
       const bloomSrcCanvas = document.createElement("canvas");
       bloomSrcCanvas.width = COLS;
       bloomSrcCanvas.height = ROWS;
@@ -1154,7 +1161,6 @@
       bloomOutCanvas.height = Math.round(CANVAS_H / 3);
       const bloomOutCtx = bloomOutCanvas.getContext("2d");
 
-      // Scene float buffers (at COLS x ROWS)
       const N_CELLS = COLS * ROWS;
       const imgR = new Float32Array(N_CELLS);
       const imgG = new Float32Array(N_CELLS);
@@ -1162,11 +1168,9 @@
       const kindBuf = new Uint8Array(N_CELLS);
       const lumaBuf = new Float32Array(N_CELLS);
 
-      // Thread accumulation buffers
       const warmBuf = new Float32Array(N_CELLS);
       const coldBuf = new Float32Array(N_CELLS);
 
-      // State & Controls
       const state = {
         playing: true,
         asciiMode: true,
@@ -1180,7 +1184,6 @@
         smoothMouseY: 0
       };
 
-      // Subtle mouse/touch breeze interaction
       window.addEventListener("pointermove", (e) => {
         state.mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
         state.mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
@@ -1231,10 +1234,9 @@
         out[2] = clamp(exposeChannel(cb, peak, ratio), 0, 1);
       }
 
-      // Directional edge character selection based on luminance gradient
       function pickEdgeChar(gx, gy, contrast) {
-        const ang = Math.atan2(gy, gx); // -PI to PI
-        const normAng = ((ang + Math.PI) / Math.PI) % 1; // 0 to 1
+        const ang = Math.atan2(gy, gx);
+        const normAng = ((ang + Math.PI) / Math.PI) % 1;
         if (contrast > 0.42) {
           if (normAng < 0.125 || normAng >= 0.875) return "|";
           if (normAng < 0.375) return "\\";
@@ -1247,7 +1249,6 @@
         return "(";
       }
 
-      // Global precomputed assets
       let bakedFlowers = [];
       let mistFields = null;
       let greenery = null;
@@ -1356,11 +1357,9 @@
           const rowOff = r * COLS;
           for (let c = left; c < right; c++) {
             const wx = worldX(c) - cx;
-            // Apply lean rotation
             const lx = wx + pose.lean * wy;
             const ly = wy - pose.lean * wx;
 
-            // Silk wave distortion
             const farNorm = clamp(Math.hypot(lx, ly) / size, 0, 1.4);
             const far2 = farNorm * farNorm;
             const dx = SILK * far2 * Math.sin(pose.swirl + (3.1 * ly + 1.2 * lx) / size);
@@ -1395,7 +1394,6 @@
             const farRad = (data[o00 + 7] * w00 + data[o10 + 7] * w10 + data[o01 + 7] * w01 + data[o11 + 7] * w11) / Math.max(alpha, 1e-3);
             const veil = veilLines[f00] * w00 + veilLines[f10] * w10 + veilLines[f01] * w01 + veilLines[f11] * w11;
 
-            // Animated rim light sweep: cos(phase - rimAngle) = cos(phase)*cos(rimAngle) + sin(phase)*sin(rimAngle)
             const rimFlowVal = rimCos * cosRim + rimSin * sinRim;
             const rim = Math.max(rimBase * (1 - 0.5 * RIM_FLOW) + 1.3 * RIM_FLOW * rimFlowVal, 0.1 * rimBase);
             const glowMul = 1 + pose.glow * (0.5 + 1.6 * Math.exp(-Math.pow(farRad / 0.42, 2)));
@@ -1451,7 +1449,6 @@
       }
 
       function renderFrame(t) {
-        // Smooth mouse breeze
         state.smoothMouseX += (state.mouseX - state.smoothMouseX) * 0.06;
         state.smoothMouseY += (state.mouseY - state.smoothMouseY) * 0.06;
 
@@ -1481,7 +1478,7 @@
           kindBuf[i] = SMOKE_M;
         }
 
-        // 2. Stems & Leaves (swaying in sync with flowers)
+        // 2. Stems & Leaves
         for (let i = 0; i < greenery.stemPts.length; i++) {
           const pt = greenery.stemPts[i];
           const pose = poses[pt.owner];
@@ -1528,7 +1525,6 @@
         const expCol = [0, 0, 0];
 
         if (state.asciiMode) {
-          // Signature ASCII Typographic Renderer
           ctx.font = `bold ${Math.round(CELL_H * 1.12)}px Consolas, "JetBrains Mono", "Courier New", monospace`;
           ctx.textBaseline = "top";
           ctx.textAlign = "left";
@@ -1553,11 +1549,9 @@
 
               const px = c * CELL_W;
 
-              // Subtle darker cell background fill
               ctx.fillStyle = `rgb(${Math.round(R * CELL_FILL)},${Math.round(G * CELL_FILL)},${Math.round(B * CELL_FILL)})`;
               ctx.fillRect(px, py, CELL_W + 0.5, CELL_H + 0.5);
 
-              // Edge contrast detection for directional edge glyphs
               const cL = Math.max(0, c - 1), cR = Math.min(COLS - 1, c + 1);
               const gx = lumaBuf[rowOff + cR] - lumaBuf[rowOff + cL];
               const gy = lumaBuf[rDn + c] - lumaBuf[rUp + c];
@@ -1577,7 +1571,6 @@
             }
           }
         } else {
-          // Smooth Glow Mode (Direct Painterly Buffer)
           const smoothImg = bloomSrcCtx.createImageData(COLS, ROWS);
           const sData = smoothImg.data;
           for (let i = 0; i < N_CELLS; i++) {
@@ -1592,7 +1585,6 @@
           bloomSrcCtx.putImageData(smoothImg, 0, 0);
           ctx.imageSmoothingEnabled = true;
           ctx.drawImage(bloomSrcCanvas, 0, 0, CANVAS_W, CANVAS_H);
-          // Restore bloom threshold image for bloom pass
           bloomSrcCtx.putImageData(bloomSrcImg, 0, 0);
         }
 
@@ -1608,7 +1600,6 @@
           ctx.globalAlpha = clamp(0.42 * state.bloomGain, 0, 1);
           ctx.drawImage(bloomOutCanvas, 0, 0, CANVAS_W, CANVAS_H);
 
-          // Wide soft halo pass
           bloomOutCtx.clearRect(0, 0, bloomOutCanvas.width, bloomOutCanvas.height);
           bloomOutCtx.filter = "blur(14px)";
           bloomOutCtx.drawImage(bloomSrcCanvas, 0, 0, bloomOutCanvas.width, bloomOutCanvas.height);
@@ -1619,22 +1610,29 @@
           ctx.restore();
         }
 
-        // 10. Bottom-Left Monospace HUD
+        // 10. Bottom-Left Monospace HUD (with automatic word wrap)
         const margin = 40;
         const lineH = 26;
-        const baseY = CANVAS_H - margin - lineH * 2;
+        const maxTextWidth = CANVAS_W - margin * 2;
         ctx.font = `19px Consolas, "JetBrains Mono", "Courier New", monospace`;
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
 
+        const titleLines = wrapText(ctx, USERNAME, maxTextWidth);
+        const totalLines = titleLines.length + 2;
+        const baseY = CANVAS_H - margin - lineH * totalLines;
+
         ctx.fillStyle = "#e1e1e6";
-        ctx.fillText(USERNAME, margin, baseY);
+        for (let i = 0; i < titleLines.length; i++) {
+          ctx.fillText(titleLines[i], margin, baseY + i * lineH);
+        }
 
         ctx.fillStyle = "#886c7a";
+        const statsStartY = baseY + titleLines.length * lineH;
         const bloomPct = Math.round(state.bloomGain * 100);
         const glowPct = Math.round(state.glowGain * 100);
-        ctx.fillText(`bloom ${bloomPct}%   glow ${glowPct}%`, margin, baseY + lineH);
-        ctx.fillText(`letters ${letterCount.toLocaleString("en-US")}`, margin, baseY + lineH * 2);
+        ctx.fillText(`bloom ${bloomPct}%   glow ${glowPct}%`, margin, statsStartY);
+        ctx.fillText(`letters ${letterCount.toLocaleString("en-US")}`, margin, statsStartY + lineH);
       }
 
       // =========================================================================
